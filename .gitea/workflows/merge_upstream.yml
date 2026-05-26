@@ -1,0 +1,29 @@
+name: Automatically Merge Upstream
+on:
+  schedule:
+    - cron: '0 0 * * *' # Daily
+
+  workflow_dispatch:
+
+jobs:
+  merge_master:
+    runs-on: host
+    steps:
+      - name: merge upstream into master
+        run: |
+          git clone git@${{ env.GITEA_HOSTNAME }}:${{ gitea.repository }}.git .
+          $HEAD = $(git rev-parse HEAD)
+          git merge origin/upstream --allow-unrelated-histories
+          $NEW_HEAD = $(git rev-parse HEAD)
+          if ($HEAD -ne $NEW_HEAD) {
+            git push origin master
+            $TAG_NAME="v${{ gitea.run_number }}"
+            git tag $TAG_NAME
+            git push origin $TAG_NAME
+          }
+
+defaults:
+  run:
+    shell: powershell
+
+

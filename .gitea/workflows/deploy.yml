@@ -1,0 +1,108 @@
+name: Deploy
+run-name: "Deploy: ${{ gitea.ref_name }} -> ${{ inputs.env  }}"
+
+on:
+  workflow_dispatch:
+    inputs:
+      env:
+        description: Which environment to deploy to
+        required: true
+        type: choice
+        options:
+          - dev
+          - test
+          - prod
+          - clbc_test
+          - clbc_prod
+
+env:
+  dry_run: true
+
+jobs:
+  deploy:
+    name: Deploy Zoom
+    runs-on: host
+    uses: CDWApps/gitea/.gitea/workflows/deploy_datamart.yml@master
+    with:
+      env: ${{ inputs.env }}
+      repos_sub_path: 'libs/zoom'
+      dry_run: ${{ env.dry_run }}
+    secrets:
+      token: ${{ secrets.GITEA_TOKEN }}
+
+  deploy_assets:
+    name: Deploy Zoom Assets
+    runs-on: host
+    steps:
+      - name: Get Server and Environment
+        id: get_vars
+        run: |
+          $env = "${{ inputs.env }}"
+
+          if ($env.StartsWith('clbc_')) {
+              $env = $env.substring(5)
+              $server = "${{ vars.SERVER_CLBC }}"
+          } else {
+              $server = "${{ vars[format('server_{0}', inputs.env)] }}"
+          }
+          Add-Content -Path $ENV:GITEA_OUTPUT -Value "SERVER_NAME=$server"
+          Add-Content -Path $ENV:GITEA_OUTPUT -Value "ENVIRONMENT=$env"
+
+      - name: Download repo
+        run: |
+          git clone git@${{ env.GITEA_HOSTNAME }}:${{ gitea.repository }}.git .
+          git -c advice.detachedHead=false checkout ${{ gitea.sha }}
+
+      - name: Copy assets to target server
+        run: |
+          $destRoot = [System.IO.Path]::Combine(
+            "\\${{ steps.get_vars.outputs.server_name }}",
+            "${{ vars.CDW_PATH }}".trim('\/'),
+            "common\app-cache\workstation-${{ steps.get_vars.outputs.environment }}".trim('\/'),
+            "dsi-apps"
+          )
+
+          $assetPaths = @(
+            "admin",
+            "content",
+            "profile"
+          )
+          foreach ($asset in $assetPaths) {
+            $jobArgs = @{
+              source = "zoom\_assets\standard_apps\$asset"
+              dest = $destRoot + "\$asset"
+            }
+            if ("${{ env.dry_run }}" -eq "true") { $jobArgs.dryrun = $true }
+
+            & "$ENV:APP_INSTALL_DIR\deployment_scripts\mirrordir.ps1" @jobArgs
+          }
+
+      - name: Copy assets to mirror server
+        if: inputs.env == 'prod'
+        run: |
+          $destRoot = [System.IO.Path]::Combine(
+            "\\${{ vars.server_dev }}",
+            "${{ vars.CDW_PATH }}".trim('\/'),
+            "common\app-cache\workstation-${{ steps.get_vars.outputs.environment }}".trim('\/'),
+            "dsi-apps"
+          )
+
+          $assetPaths = @(
+            "admin",
+            "content",
+            "profile"
+          )
+          foreach ($asset in $assetPaths) {
+            $jobArgs = @{
+              source = "zoom\_assets\standard_apps\$asset"
+              dest = $destRoot + "\$asset"
+            }
+            if ("${{ env.dry_run }}" -eq "true") { $jobArgs.dryrun = $true }
+
+            & "$ENV:APP_INSTALL_DIR\deployment_scripts\mirrordir.ps1" @jobArgs
+          }
+
+
+defaults:
+  run:
+    shell: powershell
