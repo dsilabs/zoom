@@ -5,6 +5,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+- make the bcrypt-SHA256 cost configurable per site (default 12) and
+  migrate password hashes on successful authentication, preserving higher
+  costs unless the site explicitly sets a target
 
 ## [6.32.0] - 2026-10-28
 - add and certify Python 3.15 support

@@ -9,7 +9,7 @@ import zoom
 import zoom.request
 from zoom.database import setup_test
 from zoom.users import (
-    User, Users, hash_password, get_current_username, set_current_user,
+    User, Users, get_current_username, set_current_user,
     get_user, get_users, locate_user
 )
 from zoom.models import Groups

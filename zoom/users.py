@@ -11,7 +11,7 @@ from zoom.context import context
 from zoom.exceptions import UnauthorizedException
 from zoom.records import Record, RecordStore
 from zoom.helpers import link_to, url_for
-from zoom.auth import validate_password, hash_password
+from zoom.auth import authenticate_user, set_user_password
 from zoom.impersonation import get_impersonated_username
 
 chars = ''.join(map(chr, range(256)))
@@ -237,16 +237,13 @@ class User(Record):
 
     def set_password(self, password):
         """set the user password"""
-        hashed = hash_password(password)
-        logger.debug('set password for %s to %r', self.username, hashed)
-        self['password'] = hashed
-        self.save()
+        set_user_password(self, password)
+        logger.debug('set password for %s', self.username)
 
-    def authenticate(self, password):
+    def authenticate(self, password, *, site=None):
         """authenticate user credentials"""
         if self.is_active:
-            match, _ = validate_password(password, self.password)
-            return match
+            return authenticate_user(self, password, site=site)
 
     def update_last_seen(self):
         """Record the latest activity time for the user
@@ -265,8 +262,8 @@ class User(Record):
         site = request.site
 
         if self.is_active and self.username != site.guest:
-            logger.debug('authenticating user %s with hash %r', self.username, self.password)
-            if self.authenticate(password):
+            logger.debug('authenticating user %s', self.username)
+            if self.authenticate(password, site=site):
                 request.user.logout()
                 request.session.username = self.username
                 request.user = self
