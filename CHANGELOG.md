@@ -5,9 +5,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
-- make the bcrypt-SHA256 cost configurable per site (default 12) and
-  migrate password hashes on successful authentication, preserving higher
-  costs unless the site explicitly sets a target
+- migrate password hashes to the site's bcrypt-SHA256 target cost on
+  successful authentication (default 12). To retain cost 14 on an existing
+  site, set `[auth] password_hash_cost = 14` in `site.ini` before upgrading.
 
 ## [6.32.0] - 2026-10-28
 - add and certify Python 3.15 support

@@ -84,10 +84,12 @@ def test_lower_cost_bcrypt_hash_is_upgraded(make_site):
     assert rounds(replacement) == 11
 
 
-def test_format_update_does_not_lower_stronger_hash_cost(make_site):
-    site = make_site('preserve')
+def test_older_bcrypt_format_migrates_to_default_cost(make_site):
+    site = make_site('default-format-migration')
     old = bcrypt_sha256.using(version=1, rounds=13).hash(PASSWORD)
-    assert validate_password(PASSWORD, old, site=site) == (True, None)
+    valid, replacement = validate_password(PASSWORD, old, site=site)
+    assert valid is True
+    assert rounds(replacement) == 12
 
 
 def test_explicit_target_downgrades_other_costs(make_site):
@@ -98,9 +100,11 @@ def test_explicit_target_downgrades_other_costs(make_site):
     assert rounds(replacement) == 10
 
 
-@pytest.mark.parametrize('explicit_target', [False, True])
-def test_cost_14_login_migration(users, make_site, monkeypatch, explicit_target):
-    settings = 'password_hash_cost = 12' if explicit_target else ''
+@pytest.mark.parametrize('settings, expected_cost', [
+    ('', 12),
+    ('password_hash_cost = 14', 14),
+])
+def test_cost_14_login_migration(users, make_site, monkeypatch, settings, expected_cost):
     site = make_site('login', settings)
     users.db('update users set password=%s where id=1', COST_14_HASH)
     admin = users.get(1)
@@ -110,9 +114,8 @@ def test_cost_14_login_migration(users, make_site, monkeypatch, explicit_target)
     assert admin.login(request, 'admin') is True
     assert request.session.username == 'admin'
     updated = users.get(1).password
-    if explicit_target:
-        assert rounds(updated) == 12
-    else:
+    assert rounds(updated) == expected_cost
+    if expected_cost == 14:
         assert updated == COST_14_HASH
 
 

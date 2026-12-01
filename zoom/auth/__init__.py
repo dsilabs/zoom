@@ -54,11 +54,12 @@ def get_password_policy(site=None):
 
 def get_context(site=None):
     """Return the password hashing context for the site."""
-    return _password_context(*get_password_policy(site))
+    rounds, _ = get_password_policy(site)
+    return _password_context(rounds)
 
 
-@lru_cache(maxsize=23)
-def _password_context(rounds, explicit_target):
+@lru_cache(maxsize=22)
+def _password_context(rounds):
     return CryptContext(
         schemes=[
             "bcrypt_sha256",
@@ -75,7 +76,7 @@ def _password_context(rounds, explicit_target):
 
         bcrypt_sha256__default_rounds=rounds,
         bcrypt_sha256__min_rounds=rounds,
-        bcrypt_sha256__max_rounds=rounds if explicit_target else None,
+        bcrypt_sha256__max_rounds=rounds,
     )
 
 
@@ -95,8 +96,11 @@ def validate_password(password, stored_password_hash, *, site=None):
     """validate a password and return the best hash
 
     >>> hash = '$bcrypt-sha256$v=2,t=2b,r=14$v1UwNPTDgX5pEusaU5XKXe$y0C3DuzSGp/vuV5UYPrSqzT8HfjCqxS'
-    >>> validate_password('admin', hash)
-    (True, None)
+    >>> valid, replacement = validate_password('admin', hash)
+    >>> valid
+    True
+    >>> get_context().handler('bcrypt_sha256').from_string(replacement).rounds
+    12
 
     >>> validate_password('admin1', hash)
     (False, None)
@@ -119,24 +123,11 @@ def validate_password(password, stored_password_hash, *, site=None):
     with older algorithms to be accepted while providing the ability to
     contantly upgrade algorithms as they improve.
     """
-    rounds, explicit_target = get_password_policy(site)
-    context = _password_context(rounds, explicit_target)
+    context = get_context(site)
     try:
-        if explicit_target:
-            return context.verify_and_update(password, stored_password_hash)
-        valid = context.verify(password, stored_password_hash)
+        return context.verify_and_update(password, stored_password_hash)
     except ValueError:
         return (False, None)
-    if not valid:
-        return (False, None)
-
-    handler = context.handler('bcrypt_sha256')
-    if (handler.identify(stored_password_hash)
-            and handler.from_string(stored_password_hash).rounds > rounds):
-        # Even a format upgrade must not lower the cost implicitly.
-        return (True, None)
-
-    return (True, context.hash(password) if context.needs_update(stored_password_hash) else None)
 
 
 def authenticate_user(user, password, *, site=None):
