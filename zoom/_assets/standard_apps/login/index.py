@@ -92,7 +92,6 @@ class LoginController(zoom.Controller):
             if user:
                 if user.login(zoom.system.request, password, remember_me):
                     logger.info('user %s sucesfully logged in', username)
-                    logger.debug(data)
                     if 'original_url' in data:
                         logger.debug('redirecting to %r', data['original_url'])
                         return zoom.redirect_to(data['original_url'])

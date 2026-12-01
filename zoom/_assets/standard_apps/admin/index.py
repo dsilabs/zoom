@@ -426,6 +426,7 @@ class MyView(zoom.View):
         app = zoom.system.request.app
         system_apps = get('apps', 'system', ','.join(zoom.apps.DEFAULT_SYSTEM_APPS))
         main_apps = get('apps', 'main', ','.join(zoom.apps.DEFAULT_MAIN_APPS))
+        password_hash_cost = zoom.auth.get_password_hash_cost(site)
 
         items = zoom.packages.get_registered_packages()
         packages = (
@@ -462,6 +463,10 @@ class MyView(zoom.View):
                         'administrators_group',
                         'developers_group',
                     )
+                ]),
+                h.h2('Authentication'),
+                zoom.html.table([
+                    ('password_hash_cost', password_hash_cost),
                 ]),
                 h.h2('Apps'),
                 zoom.html.table([(k, getattr(site, k)) for k in
