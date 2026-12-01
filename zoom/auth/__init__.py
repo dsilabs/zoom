@@ -33,15 +33,15 @@ DEFAULT_BCRYPT_ROUNDS = 12
 logger = logging.getLogger(__name__)
 
 
-def get_password_policy(site=None):
-    """Return the effective password hash cost and whether it was explicitly set."""
+def get_password_hash_cost(site=None):
+    """Return the effective password hash cost for the site."""
     if site is None:
         site = getattr(site_context, 'site', None)
     config = getattr(site, 'config', None)
-    if config is None or not config.has_option('auth', 'password_hash_cost'):
-        return DEFAULT_BCRYPT_ROUNDS, False
+    if config is None:
+        return DEFAULT_BCRYPT_ROUNDS
 
-    setting = config.get('auth', 'password_hash_cost')
+    setting = config.get('auth', 'password_hash_cost', DEFAULT_BCRYPT_ROUNDS)
     message = '[auth] password_hash_cost must be an integer between 10 and 31'
     try:
         rounds = int(setting)
@@ -49,13 +49,12 @@ def get_password_policy(site=None):
         raise ValueError(message) from None
     if not 10 <= rounds <= 31:
         raise ValueError(message)
-    return rounds, True
+    return rounds
 
 
 def get_context(site=None):
     """Return the password hashing context for the site."""
-    rounds, _ = get_password_policy(site)
-    return _password_context(rounds)
+    return _password_context(get_password_hash_cost(site))
 
 
 @lru_cache(maxsize=22)
