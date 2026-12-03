@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - migrate password hashes to the site's bcrypt-SHA256 target cost on
   successful authentication (default 12). To retain cost 14 on an existing
   site, set `[auth] password_hash_cost = 14` in `site.ini` before upgrading.
+- add `zoom.tools.to_utc` to convert local datetimes to UTC
 
 ## [6.32.0] - 2026-10-28
 - add and certify Python 3.15 support
