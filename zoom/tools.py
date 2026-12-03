@@ -90,6 +90,24 @@ def localtime(timestamp):
     return local_time
 
 
+def to_utc(localtime, tz_name=None):
+    """Convert a naive local datetime to a naive UTC datetime.
+
+    Use this when a user enters a timestamp in their local time and you
+    want to store it in UTC in the database.
+
+    Pass an IANA timezone name to override the current site's timezone.
+    Without a name, a current site is required.
+
+    >>> to_utc(datetime.datetime(2025, 5, 21, 20), 'America/Whitehorse')
+    datetime.datetime(2025, 5, 22, 3, 0)
+    """
+    timezone = get_timezone(tz_name) if tz_name else zoom.system.site.timezone
+    localize = getattr(timezone, 'localize', None)  # pytz fallback
+    aware = localize(localtime) if localize else localtime.replace(tzinfo=timezone)
+    return aware.astimezone(_utc_zone).replace(tzinfo=None)
+
+
 def today():
     """Return the current date
 

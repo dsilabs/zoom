@@ -7,6 +7,10 @@
 # It's reasonable in this case.
 
 import unittest
+from datetime import datetime
+from unittest.mock import patch
+
+import pytz
 
 import zoom
 import zoom.request
@@ -222,3 +226,30 @@ class TestTools(unittest.TestCase):
     def test_now(self):
         utc_date = zoom.tools.now()
         self.assertEqual(utc_date.tzinfo, None)
+
+
+class TestToUTC(unittest.TestCase):
+    def test_to_utc_with_explicit_timezone(self):
+        local = datetime(2025, 5, 21, 20)
+        self.assertEqual(
+            zoom.tools.to_utc(local, 'America/Whitehorse'),
+            datetime(2025, 5, 22, 3),
+        )
+
+    def test_to_utc_uses_site_timezone_at_input_date(self):
+        timezone = zoom.tools.get_timezone('America/Vancouver')
+        site = zoom.utils.Bunch(timezone=timezone)
+        with patch.object(zoom.system, 'site', site):
+            for month, utc_hour in [(1, 20), (7, 19)]:
+                with self.subTest(month=month):
+                    self.assertEqual(
+                        zoom.tools.to_utc(datetime(2025, month, 15, 12)),
+                        datetime(2025, month, 15, utc_hour),
+                    )
+
+    def test_to_utc_localizes_pytz_timezone(self):
+        with patch.object(zoom.tools, '_get_timezone', pytz.timezone):
+            self.assertEqual(
+                zoom.tools.to_utc(datetime(2025, 7, 15, 12), 'America/Vancouver'),
+                datetime(2025, 7, 15, 19),
+            )
