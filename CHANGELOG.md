@@ -5,9 +5,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
-- migrate password hashes to the site's bcrypt-SHA256 target cost on
-  successful authentication (default 12). To retain cost 14 on an existing
-  site, set `[auth] password_hash_cost = 14` in `site.ini` before upgrading.
+- migrate password hashes to the site's target cost on successful authentication.
 - add `zoom.tools.to_utc` to convert local datetimes to UTC
 
 ## [6.32.0] - 2026-10-28
